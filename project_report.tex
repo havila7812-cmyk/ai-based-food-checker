@@ -1,0 +1,228 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=black
+}
+
+\setstretch{1.15}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+
+\title{AI-Driven Food Freshness and Packed-Food Safety Analyzer\\
+\large Project Report}
+\author{Havila \underline{\hspace{5cm}} \\
+Divison of Data science and Cyber Security \underline{\hspace{5.5cm}} \\
+Karunya Institute of technology and sciences \underline{\hspace{5.6cm}}}
+\date{April 2026}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\vspace{1cm}
+\begin{center}
+\textbf{Abstract}
+\end{center}
+
+This project presents a practical web-based AI system for food quality inspection with two operation modes: \textit{unpacked} and \textit{packed}. In unpacked mode, a computer vision classifier identifies both food category and freshness condition (fresh or spoiled) from an image. In packed mode, optical character recognition (OCR) extracts ingredient text from product labels and performs allergy-risk checks based on user-provided allergens. The solution combines a Python FastAPI backend, a React frontend, and a MobileNetV2-based deep learning pipeline trained on a multi-class food dataset. Beyond prediction, the system stores scan history, provides explainable output fields, and includes a lightweight assistant endpoint for food safety Q\&A.
+
+The implementation addresses practical deployment concerns, including fallback imports for flexible execution paths, static serving of uploaded media and heatmaps, early stopping during model training, class imbalance handling through weighted loss, and OCR error resilience through image preprocessing variants. The final platform demonstrates how vision and OCR can be integrated into one application for real-world food safety workflows.
+
+\newpage
+\tableofcontents
+\newpage
+
+\section{Introduction}
+Food waste and foodborne illness are major global issues. Households, restaurants, and retailers often struggle to quickly determine if food is still safe to consume, especially for perishable produce and packaged items with complex ingredient labels. Manual inspection is subjective, and allergy-sensitive users may overlook hidden allergens in processed foods.
+
+This project develops an end-to-end intelligent food analyzer to support safer decision-making. The system accepts an image upload and selected mode:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Unpacked mode:} predicts food class and freshness state using a trained deep neural network.
+    \item \textbf{Packed mode:} extracts text from packaging and evaluates allergen risk from ingredients and ``contains/may contain'' statements.
+\end{itemize}
+
+The project goals include:
+\begin{itemize}[leftmargin=1.2cm]
+    \item Building a deployable API service with robust file handling and database integration.
+    \item Training a compact yet accurate vision model suitable for practical usage.
+    \item Integrating OCR-based ingredient analysis for user-specific allergy alerts.
+    \item Providing interpretable output fields, reminders, and health impact summaries.
+\end{itemize}
+
+\section{System Overview and Architecture}
+The platform follows a client-server architecture. The React frontend communicates with FastAPI endpoints for prediction and assistant interactions. The backend routes requests to service modules for deep learning inference and OCR analysis. Results are persisted in a database and returned in structured JSON.
+
+\subsection{High-Level Flow}
+\begin{enumerate}[leftmargin=1.2cm]
+    \item User uploads an image and selects mode (unpacked or packed).
+    \item API stores the file and dispatches the request to prediction services.
+    \item For unpacked mode, the model performs image classification.
+    \item For packed mode, OCR extracts label text and ingredients.
+    \item Allergy checks and health reminders are computed.
+    \item Output is returned and optionally stored in scan history.
+\end{enumerate}
+
+\subsection{Architecture Diagram}
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[
+    node distance=8mm and 10mm,
+    box/.style={draw, rounded corners=2pt, align=center, minimum height=10mm, minimum width=28mm, fill=gray!8},
+    arrow/.style={-{Stealth[length=2.5mm]}, thick}
+]
+
+\node[box] (user) {User};
+\node[box, right=of user] (frontend) {React Frontend};
+\node[box, right=of frontend] (api) {FastAPI\\ API Layer};
+
+\node[box, below left=14mm and -4mm of api] (vision) {Vision Service\\(MobileNetV2)};
+\node[box, below=14mm of api] (ocr) {OCR Service\\(Tesseract + Rules)};
+\node[box, below right=14mm and -4mm of api] (db) {Database\\Scan History};
+
+\draw[arrow] (user) -- (frontend);
+\draw[arrow] (frontend) -- node[above, font=\small]{HTTP/JSON} (api);
+\draw[arrow] (api) -- node[left, font=\small]{unpacked} (vision);
+\draw[arrow] (api) -- node[right, font=\small]{packed} (ocr);
+\draw[arrow] (api) -- (db);
+\draw[arrow] (vision) -- (api);
+\draw[arrow] (ocr) -- (api);
+\draw[arrow] (api) -- (frontend);
+
+\node[draw, dashed, inner sep=5mm, fit=(vision)(ocr), label=below:Inference and Analysis Services] {};
+
+\end{tikzpicture}
+\caption{Overall architecture of the food analysis platform.}
+\label{fig:architecture}
+\end{figure}
+
+\section{Dataset, Model Training, and Evaluation Strategy}
+\subsection{Dataset Organization}
+The project uses an image dataset split into \texttt{train}, \texttt{val}, and \texttt{test} folders. Each folder contains class-specific directories that encode both category and condition, such as:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \texttt{apple\_fresh}, \texttt{apple\_spoiled}
+    \item \texttt{banana\_fresh}, \texttt{banana\_spoiled}
+    \item \texttt{fish\_fresh}, \texttt{fish\_spoiled}
+    \item \texttt{tomato\_fresh}, \texttt{tomato\_spoiled}
+\end{itemize}
+This multi-class labeling allows one-stage prediction of both food type and freshness state.
+
+\subsection{Training Pipeline}
+The training script uses PyTorch with the following key design choices:
+\begin{itemize}[leftmargin=1.2cm]
+    \item Transfer learning with \textbf{MobileNetV2} initialized from ImageNet weights.
+    \item Data augmentation: random resized crop, flip, rotation, and color jitter.
+    \item Normalization using ImageNet mean and standard deviation.
+    \item Loss: cross-entropy with class weights and label smoothing.
+    \item Optimizer: AdamW with weight decay.
+    \item Learning-rate scheduler: ReduceLROnPlateau.
+    \item Early stopping with patience to avoid overfitting.
+\end{itemize}
+
+Class imbalance is handled by inverse-frequency class weighting, which increases the contribution of underrepresented classes in the training objective.
+
+\subsection{Saved Artifacts}
+After training, the system exports:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \texttt{food\_model.pth}: trained model weights.
+    \item \texttt{classes.txt}: ordered class labels used during inference.
+\end{itemize}
+
+\subsection{Evaluation Considerations}
+The current implementation tracks training and validation loss/accuracy per epoch and saves the best validation checkpoint. For future benchmarking, confusion matrices and per-class metrics should be reported for unpacked mode, while OCR extraction precision/recall should be measured for packed mode using a labeled text dataset.
+
+\section{Backend and Service Layer Implementation}
+\subsection{API Endpoints}
+The backend exposes key endpoints:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \texttt{GET /}: health and route metadata.
+    \item \texttt{POST /predict}: core prediction endpoint.
+    \item \texttt{POST /assistant}: concise food safety assistant endpoint.
+\end{itemize}
+
+\subsection{Prediction Logic}
+The \texttt{/predict} endpoint saves uploaded files, validates mode, and delegates processing to a unified handler:
+\begin{itemize}[leftmargin=1.2cm]
+    \item \textbf{Unpacked mode path:}
+    visual inference produces class/status, then computes health impact and spoilage reminders.
+    \item \textbf{Packed mode path:}
+    OCR extracts text, ingredients are cleaned and normalized, allergen matching is performed, and warnings are generated for low-resolution or poor-label captures.
+\end{itemize}
+
+The output schema includes practical fields such as \texttt{matched\_allergens}, \texttt{is\_allergy\_risk}, \texttt{health\_impact}, \texttt{spoilage\_reminder}, and explainability placeholders for packed mode.
+
+\subsection{OCR and Ingredient Intelligence}
+The OCR service uses multiple preprocessing variants (grayscale, autocontrast, sharpened, and thresholded images) and scans full/partial regions of the label to improve extraction quality. It supports multilingual ingredient markers and performs noise filtering to remove nutritional table artifacts, irrelevant tokens, and OCR fragments.
+
+A notable robustness feature is explicit handling of missing Tesseract installations. If the OCR engine is unavailable, the system reports a clear service-level error instead of crashing silently.
+
+\subsection{Database Integration}
+Prediction history can be stored through SQLAlchemy models. The backend ensures user existence for provided user IDs and handles transaction rollback in case of database exceptions. This design supports future analytics dashboards and personalized recommendation histories.
+
+\newpage
+\section{Frontend Integration and User Experience}
+The frontend (React) acts as the interaction layer where users upload images, choose analysis mode, and view response cards. The design combines practical API consumption with status-aware outputs:
+\begin{itemize}[leftmargin=1.2cm]
+    \item Fresh/spoiled indicators for unpacked food.
+    \item Ingredient/allergy risk panels for packed food.
+    \item Safety reminders and concise assistant responses.
+\end{itemize}
+
+CORS configuration enables local development communication between frontend and backend servers. Static mounts for uploads and heatmaps allow direct rendering of generated resources when needed.
+
+\section{Results, Limitations, and Future Enhancements}
+\subsection{Observed Strengths}
+\begin{itemize}[leftmargin=1.2cm]
+    \item Unified handling of two real-world scenarios: raw produce and packaged labels.
+    \item Efficient mobile-friendly backbone (MobileNetV2) for image classification.
+    \item Practical allergy checks using both ingredient lists and explicit contains statements.
+    \item Defensive engineering in API and OCR layers for improved reliability.
+\end{itemize}
+
+\subsection{Current Limitations}
+\begin{itemize}[leftmargin=1.2cm]
+    \item Packed-mode risk estimation depends heavily on OCR quality and label visibility.
+    \item Ingredient parsing is rule-based and can miss uncommon brand-specific formatting.
+    \item Domain shift may reduce performance on unseen lighting/background conditions.
+    \item Assistant responses are mostly template-driven without deep medical reasoning.
+\end{itemize}
+
+\subsection{Future Work}
+\begin{itemize}[leftmargin=1.2cm]
+    \item Add confidence calibration and per-class explainability maps for unpacked mode.
+    \item Introduce a transformer-based OCR post-correction pipeline.
+    \item Build multilingual allergen ontologies and cross-brand normalization.
+    \item Add barcode lookup to enrich packaged-product metadata.
+    \item Integrate user profiles for personalized diet and safety recommendations.
+\end{itemize}
+
+\section{Conclusion}
+This project demonstrates a complete AI application that combines deep learning, OCR, and web engineering to tackle practical food safety tasks. The system is not limited to laboratory experimentation; it is designed as a usable product pipeline with model training, inference services, API delivery, frontend interaction, and persistence support.
+
+By distinguishing unpacked and packed workflows, the solution addresses both freshness detection and ingredient-risk analysis in one platform. The architecture is modular and extensible, making it suitable for continued academic work, pilot deployments, and future integration with advanced explainability and recommendation systems.
+
+\section*{References}
+\begin{enumerate}[leftmargin=1.2cm]
+    \item Howard, A. et al. MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications.
+    \item Paszke, A. et al. PyTorch: An Imperative Style, High-Performance Deep Learning Library.
+    \item FastAPI Documentation: \url{https://fastapi.tiangolo.com/}
+    \item Tesseract OCR Documentation: \url{https://tesseract-ocr.github.io/}
+    \item React Documentation: \url{https://react.dev/}
+\end{enumerate}
+
+\end{document}

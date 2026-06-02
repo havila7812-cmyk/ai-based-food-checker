@@ -1,0 +1,28 @@
+apple_fresh
+apple_spoiled
+banana_fresh
+banana_spoiled
+beef_fresh
+beef_spoiled
+bell pepper_fresh
+bell pepper_spoiled
+bitter gaurd_fresh
+bitter gaurd_spoiled
+bread_fresh
+bread_spoiled
+carrot_fresh
+carrot_spoiled
+cucumber_fresh
+cucumber_spoiled
+dairy_fresh
+dairy_spoiled
+fish_fresh
+fish_spoiled
+lime_fresh
+lime_spoiled
+meat_fresh
+meat_spoiled
+strawberry_fresh
+strawberry_spoiled
+tomato_fresh
+tomato_spoiled

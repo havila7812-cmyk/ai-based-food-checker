@@ -1,0 +1,12 @@
+.venv/
+node_modules/
+frontend/node_modules/
+frontend/build/
+backend/uploads/
+backend/data/heatmaps/
+datasets/
+test_images/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env

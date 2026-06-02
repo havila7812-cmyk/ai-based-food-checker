@@ -1,0 +1,184 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Outfit:wght@400;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  font-family: "Manrope", "Outfit", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background:
+    linear-gradient(130deg, rgba(240, 249, 255, 0.9) 0%, rgba(254, 242, 242, 0.9) 55%, rgba(255, 247, 237, 0.88) 100%),
+    radial-gradient(circle at 12% 18%, rgba(20, 184, 166, 0.18), transparent 32%),
+    radial-gradient(circle at 86% 10%, rgba(239, 68, 68, 0.16), transparent 30%),
+    url("https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1600&q=80");
+  background-size: cover, auto, auto, cover;
+  background-attachment: fixed;
+  background-position: center;
+  min-height: 100vh;
+  color: #0f172a;
+  line-height: 1.5;
+}
+
+body.dark-mode {
+  color: #e2e8f0;
+  background:
+    linear-gradient(130deg, rgba(2, 6, 23, 0.95) 0%, rgba(15, 23, 42, 0.94) 60%, rgba(30, 41, 59, 0.92) 100%),
+    radial-gradient(circle at 10% 10%, rgba(14, 116, 144, 0.2), transparent 35%),
+    url("https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1600&q=80");
+  background-size: cover, auto, cover;
+}
+
+body.dark-mode .bg-white,
+body.dark-mode .bg-white\/90,
+body.dark-mode .bg-white\/95 {
+  background-color: rgba(15, 23, 42, 0.9) !important;
+  color: #e2e8f0 !important;
+}
+
+body.dark-mode .text-slate-900,
+body.dark-mode .text-slate-800,
+body.dark-mode .text-slate-700,
+body.dark-mode .text-slate-600,
+body.dark-mode .text-slate-500 {
+  color: #cbd5e1 !important;
+}
+
+body.dark-mode .border-slate-200,
+body.dark-mode .border-slate-300 {
+  border-color: rgba(148, 163, 184, 0.35) !important;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+a, button {
+  transition: all 0.2s ease;
+}
+
+button:hover {
+  transform: translateY(-1px);
+}
+
+.balloon {
+  position: absolute;
+  bottom: -60px;
+  width: 18px;
+  height: 24px;
+  border-radius: 50% 50% 45% 45%;
+  animation: balloonRise 3.5s ease-out forwards;
+  opacity: 0.9;
+}
+
+.balloon::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: 8px;
+  width: 2px;
+  height: 10px;
+  background: rgba(15, 23, 42, 0.4);
+}
+
+@keyframes balloonRise {
+  0% { transform: translateY(0) scale(1); opacity: 0.9; }
+  100% { transform: translateY(-105vh) scale(1.15); opacity: 0; }
+}
+
+.snowflake {
+  position: fixed;
+  width: 8px;
+  height: 8px;
+  background: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.35);
+  animation: snowFall 1.8s linear forwards;
+  pointer-events: none;
+  z-index: 60;
+}
+
+.snowflake-fall {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 8px;
+  background: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.35);
+  animation: snowDrop linear forwards;
+  pointer-events: none;
+  z-index: 60;
+}
+
+.snowflake-fall-item {
+  position: absolute;
+  top: -10px;
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(15, 23, 42, 0.75), 0 0 18px rgba(34, 211, 238, 0.65);
+  font-size: 18px;
+  font-weight: 700;
+  animation-name: snowDropLong;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.snow-burst {
+  position: fixed;
+  z-index: 80;
+  color: #ffffff;
+  font-size: 16px;
+  text-shadow: 0 0 8px rgba(14, 165, 233, 0.9);
+  pointer-events: none;
+  animation: snowBurstUp ease-out forwards;
+}
+
+.app-shell-bg {
+  background:
+    linear-gradient(130deg, rgba(240, 249, 255, 0.78) 0%, rgba(254, 242, 242, 0.76) 55%, rgba(255, 247, 237, 0.72) 100%),
+    radial-gradient(circle at 16% 16%, rgba(20, 184, 166, 0.18), transparent 32%),
+    url("https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1900&q=80");
+  background-size: cover, auto, cover;
+  background-attachment: fixed;
+  background-position: center;
+}
+
+body.dark-mode .app-shell-bg {
+  background:
+    linear-gradient(130deg, rgba(2, 6, 23, 0.86) 0%, rgba(15, 23, 42, 0.84) 60%, rgba(30, 41, 59, 0.82) 100%),
+    radial-gradient(circle at 10% 10%, rgba(14, 116, 144, 0.2), transparent 35%),
+    url("https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1900&q=80");
+  background-size: cover, auto, cover;
+  background-attachment: fixed;
+}
+
+.result-fresh {
+  box-shadow: 0 10px 34px rgba(16, 185, 129, 0.2);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.result-spoiled {
+  box-shadow: 0 10px 34px rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+@keyframes snowFall {
+  0% { transform: translateY(0) translateX(0); opacity: 1; }
+  100% { transform: translateY(120px) translateX(30px); opacity: 0; }
+}
+
+@keyframes snowDrop {
+  0% { transform: translateY(0) translateX(0); }
+  100% { transform: translateY(110vh) translateX(25px); }
+}
+
+@keyframes snowDropLong {
+  0% { transform: translateY(-12px) translateX(0); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translateY(104vh) translateX(30px); opacity: 0.8; }
+}
+
+@keyframes snowBurstUp {
+  0% { transform: translateY(0) scale(0.8); opacity: 1; }
+  100% { transform: translateY(-80px) translateX(20px) scale(1.25); opacity: 0; }
+}
